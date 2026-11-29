@@ -1,3 +1,6 @@
+import math
+import heapq
+
 documents = [
     {
         'id': 'D001',
@@ -56,6 +59,40 @@ def chunk_document(content: str, chunk_size: int) -> list[str]:
         chunk_list.append(" ".join(temp_list))
     return chunk_list
 
+
+
+'''
+Time complexity: O(n)
+Space complexity: 0(1)
+
+'''
+def cosine_similarity(vector_a: list[float], vector_b: list[float]) -> float:
+    if len(vector_a) != len(vector_b):
+        raise ValueError('Vector must have equal dimensions')
+    dot_num = 0.0
+    vector_a_mag_square = 0.0
+    vector_b_mag_square = 0.0
+    for num_vec_a, num_vec_b in zip(vector_a, vector_b):
+        dot_num = num_vec_a * num_vec_b + dot_num
+        vector_a_mag_square = num_vec_a * num_vec_a + vector_a_mag_square
+        vector_b_mag_square = num_vec_b * num_vec_b + vector_b_mag_square
+    if vector_a_mag_square == 0 or vector_b_mag_square == 0:
+        raise ValueError("Invalid Vector")
+    return dot_num/(math.sqrt(vector_a_mag_square) * math.sqrt(vector_b_mag_square))
+
+def get_top_k(scores: dict[str,float], k: int) ->list:
+    min_heap = []
+    if k <= 0:
+        return min_heap
+    for (document_id, score) in scores.items():
+        if len(min_heap) < k: # build the heapq 
+            heapq.heappush(min_heap, (score,document_id))
+        else:
+            if min_heap[0][0] < score:
+                heapq.heapreplace(min_heap,(score,document_id))
+    return sorted(min_heap, reverse=True)
+
+
 if __name__ == "__main__":
     print(documents)
     print(get_document_by_id(documents, "D002"))
@@ -64,4 +101,20 @@ if __name__ == "__main__":
     print(get_public_documents(documents))
     content = "Insurance claims require supporting medical evidence before assessment can begin."
     print(chunk_document(content, 2))
+    try:
+        print(cosine_similarity([1, 2], [3, 4]))
+    except ValueError as e:
+         print(f"Invalid input: {e}")
+    except Exception as e:
+         print(f"Invalid: {e}")
+
+    scores = {
+    "D001": 0.95,
+    "D002": 0.32,
+    "D003": 0.87,
+    "D004": 0.12,
+    "D005": 0.78
+    }
+    print(get_top_k(scores,3))
+
 
