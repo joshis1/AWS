@@ -1,0 +1,67 @@
+documents = [
+    {
+        'id': 'D001',
+        'title': "Claim Assessment",
+        'content': "Supporting documents must be uploaded before assessment begins.",
+        'version': 1,
+        'access': "Public"
+    },
+    {
+        'id': 'D002',
+        'title': "Notification Failure",
+        'content': "Failed notifications enter a retry queue. Operations is alerted after three failed attempts.",
+        'version': 2,
+        'access': "Internal"
+    },
+    {
+        'id': 'D003',
+        'title': "Payment Status",
+        'content': "Customers can check payment status through the claims portal.",
+        'version': 1,
+        'access': "Public"
+    }
+]
+	   
+def get_document_by_id(documents, document_id) -> dict | None:
+    for document in documents:
+        if document['id'] == document_id:
+            return document
+    return None
+
+def get_public_documents(documents) -> list:
+    docs = []
+    for document in documents:
+        if document['access'] == 'Public':
+            docs.append(document)
+    return docs
+
+def build_document_index(documents: list) -> dict:
+    doc_dict = {}
+    for document in documents:
+        doc_id = document['id']
+        doc_dict[doc_id] = document
+    return doc_dict
+
+def chunk_document(content: str, chunk_size: int) -> list[str]:
+    chunk_list = []
+    temp_list = []
+    if chunk_size <= 0:
+        return chunk_list
+    for word in content.split():
+        temp_list.append(word)
+        if len(temp_list) == chunk_size:
+            chunk_list.append(" ".join(temp_list))
+            temp_list.clear()
+    if len(temp_list):
+        chunk_list.append(" ".join(temp_list))
+    return chunk_list
+
+if __name__ == "__main__":
+    print(documents)
+    print(get_document_by_id(documents, "D002"))
+    print(get_document_by_id(documents, "D999"))
+    print(build_document_index(documents))
+    print(get_public_documents(documents))
+    content = "Insurance claims require supporting medical evidence before assessment can begin."
+    print(chunk_document(content, 2))
+
