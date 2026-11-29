@@ -1,5 +1,6 @@
 import math
 import heapq
+from collections.abc import Iterable
 
 documents = [
     {
@@ -80,17 +81,29 @@ def cosine_similarity(vector_a: list[float], vector_b: list[float]) -> float:
         raise ValueError("Invalid Vector")
     return dot_num/(math.sqrt(vector_a_mag_square) * math.sqrt(vector_b_mag_square))
 
-def get_top_k(scores: dict[str,float], k: int) ->list:
+def get_top_k(scores: Iterable[tuple[str,float]], k: int) ->list:
     min_heap = []
     if k <= 0:
         return min_heap
-    for (document_id, score) in scores.items():
+    for document_id, score in scores:
         if len(min_heap) < k: # build the heapq 
             heapq.heappush(min_heap, (score,document_id))
         else:
             if min_heap[0][0] < score:
                 heapq.heapreplace(min_heap,(score,document_id))
     return sorted(min_heap, reverse=True)
+
+def generate_similarity_scores(query_embedding: list[float], document_embeddings: dict[str, list[float]]):
+    for doc_id, doc_score_vector in document_embeddings.items():
+        yield (doc_id, cosine_similarity(query_embedding, doc_score_vector))
+
+
+def assemble_context(top_k_list: list[tuple[float, str]], document_index: dict) -> str:
+    llm_list = []
+    for _, doc_id in top_k_list:
+        llm_list.append(document_index[doc_id]['content'])
+    return ("\n\n").join(llm_list)
+
 
 
 if __name__ == "__main__":
@@ -115,6 +128,23 @@ if __name__ == "__main__":
     "D004": 0.12,
     "D005": 0.78
     }
-    print(get_top_k(scores,3))
+    # print(get_top_k(scores,3))
+    query_embedding = [1.0, 0.0, 0.0]
+    document_embeddings = {
+    "D001": [0.8, 0.2, 0.0],
+    "D002": [0.0, 1.0, 0.0],
+    "D003": [0.9, 0.1, 0.0]
+    }
+    scores = generate_similarity_scores(query_embedding, document_embeddings)
+    top_k_list = get_top_k(scores, 2)
+    #print(top_k_list)
+    doc_dict = build_document_index(documents)
+    print(assemble_context(top_k_list, doc_dict))
+   
+
+
+
+
+    
 
 
