@@ -105,6 +105,22 @@ def assemble_context(top_k_list: list[tuple[float, str]], document_index: dict) 
     return ("\n\n").join(llm_list)
 
 
+def retrieve_context(
+    query_embedding: list[float],
+    document_embeddings: dict[str, list[float]],
+    doc_index: dict,
+    k: int
+) -> str:
+    # 1. Obtain the similarity scores generator
+    score_gen = generate_similarity_scores(query_embedding, document_embeddings)
+
+    # 2. Retrieve top k documents
+    top_context_list = get_top_k(score_gen, k)
+
+    # 3. Return the assembled context
+    return assemble_context(top_context_list, doc_index)
+
+
 
 if __name__ == "__main__":
     print(documents)
@@ -138,8 +154,11 @@ if __name__ == "__main__":
     scores = generate_similarity_scores(query_embedding, document_embeddings)
     top_k_list = get_top_k(scores, 2)
     #print(top_k_list)
-    doc_dict = build_document_index(documents)
-    print(assemble_context(top_k_list, doc_dict))
+    doc_index = build_document_index(documents)
+    print(assemble_context(top_k_list, doc_index))
+    print('Testing..retrieve context')
+    context = retrieve_context(query_embedding, document_embeddings,doc_index, 3 )
+    print(context)
    
 
 
