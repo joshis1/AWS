@@ -2,6 +2,11 @@ import math
 import heapq
 from collections.abc import Iterable
 
+
+from sentence_transformers import SentenceTransformer
+
+model = SentenceTransformer("all-MiniLM-L6-v2")
+
 documents = [
     {
         'id': 'D001',
@@ -120,50 +125,32 @@ def retrieve_context(
     # 3. Return the assembled context
     return assemble_context(top_context_list, doc_index)
 
+def generate_embedding(text: str) -> list[float]:
+    embedding = model.encode(text)
+    return embedding.tolist()
 
-
-if __name__ == "__main__":
-    print(documents)
-    print(get_document_by_id(documents, "D002"))
-    print(get_document_by_id(documents, "D999"))
-    print(build_document_index(documents))
-    print(get_public_documents(documents))
-    content = "Insurance claims require supporting medical evidence before assessment can begin."
-    print(chunk_document(content, 2))
-    try:
-        print(cosine_similarity([1, 2], [3, 4]))
-    except ValueError as e:
-         print(f"Invalid input: {e}")
-    except Exception as e:
-         print(f"Invalid: {e}")
-
-    scores = {
-    "D001": 0.95,
-    "D002": 0.32,
-    "D003": 0.87,
-    "D004": 0.12,
-    "D005": 0.78
-    }
-    # print(get_top_k(scores,3))
-    query_embedding = [1.0, 0.0, 0.0]
-    document_embeddings = {
-    "D001": [0.8, 0.2, 0.0],
-    "D002": [0.0, 1.0, 0.0],
-    "D003": [0.9, 0.1, 0.0]
-    }
-    scores = generate_similarity_scores(query_embedding, document_embeddings)
-    top_k_list = get_top_k(scores, 2)
-    #print(top_k_list)
-    doc_index = build_document_index(documents)
-    print(assemble_context(top_k_list, doc_index))
-    print('Testing..retrieve context')
-    context = retrieve_context(query_embedding, document_embeddings,doc_index, 3 )
-    print(context)
-   
-
-
-
+def build_document_embeddings(
+    documents: list[dict]
+) -> dict[str, list[float]]:
+    documents_dic = {}
+    for document in documents:
+        documents_dic[document['id']] = generate_embedding(document['content'])
+    return documents_dic
 
     
+if __name__ == "__main__":
 
+    doc_index = build_document_index(documents)
+    doc_embedding = build_document_embeddings(documents)
 
+    query = "How can I track my insurance claim payment?"
+    query_embedding = generate_embedding(query)
+
+    context = retrieve_context(
+        query_embedding,
+        doc_embedding,
+        doc_index,
+        1
+    )
+
+    print(context)
