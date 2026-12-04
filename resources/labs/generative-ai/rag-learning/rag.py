@@ -1,11 +1,16 @@
 import math
 import heapq
 from collections.abc import Iterable
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM, sentence_transformers
 
-
-from sentence_transformers import SentenceTransformer
 
 model = SentenceTransformer("all-MiniLM-L6-v2")
+
+model_name = "google/flan-t5-small"
+
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+llm_model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
 
 documents = [
     {
@@ -137,6 +142,24 @@ def build_document_embeddings(
         documents_dic[document['id']] = generate_embedding(document['content'])
     return documents_dic
 
+
+def build_prompt(query: str, context: str) -> str:
+    message = f"""
+    Instruction:
+    Answer the customer's question using only the retrieved information.
+    Context:
+    Input:
+    {context}
+    Customer question:
+    {query}
+    Output:
+     Provide a concise and factual answer. If the retrieved information 
+     is not sufficient, say that you do not have enough information. Do not invent information.
+    """
+    return message
+
+def generate_answer(prompt: str) -> str:
+    
     
 if __name__ == "__main__":
 
