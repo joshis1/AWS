@@ -1,10 +1,21 @@
 import math
 import heapq
+import time
 from collections.abc import Iterable
-from transformers import AutoTokenizer, AutoModelForSeq2SeqLM, sentence_transformers
 
+from sentence_transformers import SentenceTransformer
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+
+
+def print_elapsed(label:str , start:float) -> None:
+    elapsed = time.perf_counter() - start
+    print(f"{label}: {elapsed:.3f} seconds")
+
+start = time.perf_counter()
 
 model = SentenceTransformer("all-MiniLM-L6-v2")
+
+print_elapsed("MinLm Loading", start)
 
 model_name = "google/flan-t5-small"
 
@@ -158,8 +169,19 @@ def build_prompt(query: str, context: str) -> str:
     """
     return message
 
+'''
+Tokenizer - prompt text - Token IDs 
+Model Generation - Input token id - > generated token id.
+Decoding -> generated token id -> readable text.
+'''
+
 def generate_answer(prompt: str) -> str:
-    
+    inputs = tokenizer(prompt, return_tensors="pt") # pt - PyTorch
+    outputs = llm_model.generate(**inputs, max_new_tokens=100)
+    answer = tokenizer.decode(outputs[0], skip_special_tokens=True)
+    return answer
+
+
     
 if __name__ == "__main__":
 
@@ -177,3 +199,5 @@ if __name__ == "__main__":
     )
 
     print(context)
+    prompt_msg = build_prompt(query, context)
+    generate_answer(prompt_msg)
